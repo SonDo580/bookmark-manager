@@ -41,6 +41,11 @@ make dev
 
 ```bash
 go get ...
+
+# project-tracked tool
+go get -tool ...
+
+# global CLI tool
 go install ...
 ```
 

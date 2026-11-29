@@ -12,3 +12,5 @@ compose.yml
 **/*.md
 
 coverage.*
+
+docs

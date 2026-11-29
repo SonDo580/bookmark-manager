@@ -1,7 +1,7 @@
 .PHONY: swagger run dev test docker-build docker-test docker-login docker-push
 
 swagger:
-	swag init -g cmd/api/main.go
+	go tool swag init -g cmd/api/main.go
 
 run:
 	go run cmd/api/main.go
