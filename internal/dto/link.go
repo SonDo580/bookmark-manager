@@ -6,6 +6,6 @@ type ShortenURLRequest struct {
 }
 
 type ShortenURLResponse struct {
-	Message string `json:"message"`
-	Code    string `json:"code"`
+	MessageResponse
+	Code string `json:"code"`
 }

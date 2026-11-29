@@ -5,11 +5,11 @@ type MessageResponse struct {
 }
 
 type ErrorResponse struct {
-	Message string `json:"message"`
-	Details any    `json:"details,omitempty"`
+	MessageResponse
+	Details any `json:"details,omitempty"`
 }
 
 type DataResponse[T any] struct {
-	Message string `json:"message"`
-	Data    T      `json:"data"`
+	MessageResponse
+	Data T `json:"data"`
 }
