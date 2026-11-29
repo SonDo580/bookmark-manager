@@ -10,13 +10,11 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-
+RUN go tool swag init -g cmd/api/main.go
 
 # === Build ===
 
 FROM base AS build
-
-RUN go tool swag init -g cmd/api/main.go
 
 RUN go build -o bookmark_service cmd/api/main.go
 
