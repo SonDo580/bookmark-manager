@@ -1,7 +1,7 @@
 package dto
 
 type HealthCheckResponse struct {
-	Message     string `json:"message"`
+	MessageResponse
 	ServiceName string `json:"service_name"`
 	InstanceID  string `json:"instance_id"`
 }

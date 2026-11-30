@@ -10,7 +10,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-
+RUN go tool swag init -g cmd/api/main.go
 
 # === Build ===
 

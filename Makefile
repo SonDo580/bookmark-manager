@@ -1,7 +1,7 @@
 .PHONY: swagger run dev test docker-build docker-test docker-login docker-push
 
 swagger:
-	swag init -g cmd/api/main.go
+	go tool swag init -g cmd/api/main.go
 
 run:
 	go run cmd/api/main.go
@@ -57,3 +57,7 @@ docker-login:
 
 docker-push:
 	docker push $(IMG_NAME):$(IMG_TAG)
+
+generate-key:
+	openssl genpkey -algorithm RSA -out private.pem -pkeyopt rsa_keygen_bits:2048
+	openssl rsa -pubout -in private.pem -out public.pem

@@ -10,6 +10,12 @@
 go mod tidy
 ```
 
+- Generate key pair for authentication:
+
+```bash
+make generate-key
+```
+
 - Start services:
 
 ```bash
@@ -35,6 +41,11 @@ make dev
 
 ```bash
 go get ...
+
+# project-tracked tool
+go get -tool ...
+
+# global CLI tool
 go install ...
 ```
 
