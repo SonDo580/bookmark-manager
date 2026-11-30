@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/SonDo580/bookmark-manager/internal/constants"
 	"github.com/SonDo580/bookmark-manager/internal/model"
@@ -55,23 +56,20 @@ func (r *userRepository) CreateUser(ctx context.Context, user *model.User) error
 }
 
 func (r *userRepository) GetUserByUsername(ctx context.Context, username string) (*model.User, error) {
-	user := &model.User{}
-
-	err := r.db.WithContext(ctx).Where("username = ?", username).First(user).Error
-	if err != nil {
-		return nil, dbPkg.CatchDBError(
-			[]dbPkg.ErrorFilter{userNotFoundFilter},
-			err,
-		)
-	}
-
-	return user, nil
+	return r.getUserByUniqueField(ctx, "username", username)
 }
 
 func (r *userRepository) GetUserByID(ctx context.Context, id string) (*model.User, error) {
+	return r.getUserByUniqueField(ctx, "id", id)
+}
+
+func (r *userRepository) getUserByUniqueField(ctx context.Context, uniqueCol, value string) (*model.User, error) {
 	user := &model.User{}
 
-	err := r.db.WithContext(ctx).Where("id = ?", id).First(user).Error
+	err := r.db.WithContext(ctx).
+		Where(fmt.Sprintf("%s = ?", uniqueCol), value).
+		First(user).Error
+
 	if err != nil {
 		return nil, dbPkg.CatchDBError(
 			[]dbPkg.ErrorFilter{userNotFoundFilter},
