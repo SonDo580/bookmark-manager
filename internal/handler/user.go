@@ -129,7 +129,6 @@ func (h *userHandler) Login(c *gin.Context) {
 // @Description  Get your information.
 // @Tags         user
 // @Security     BearerAuth
-// @Accept       json
 // @Produce      json
 // @Success      200      {object}  dto.GetSelfInfoResponse
 // @Failure      401      {object}  dto.ErrorResponse

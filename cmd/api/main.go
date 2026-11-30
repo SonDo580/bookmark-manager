@@ -3,11 +3,8 @@ package main
 import (
 	"github.com/SonDo580/bookmark-manager/internal/api"
 	"github.com/SonDo580/bookmark-manager/internal/config"
-	"github.com/SonDo580/bookmark-manager/internal/model"
-	dbPkg "github.com/SonDo580/bookmark-manager/pkg/db"
-	"github.com/SonDo580/bookmark-manager/pkg/jwtutils"
+	"github.com/SonDo580/bookmark-manager/internal/infrastructure"
 	"github.com/SonDo580/bookmark-manager/pkg/logger"
-	"github.com/SonDo580/bookmark-manager/pkg/redis"
 )
 
 // @title           Bookmark Manager API
@@ -25,26 +22,18 @@ func main() {
 
 	logger.SetLogLevel(cfg.LogLevel)
 
-	redisClient, err := redis.NewClient("")
+	redisClient, err := infrastructure.CreateRedisClient()
 	if err != nil {
 		panic(err)
 	}
 	defer redisClient.Close()
 
-	db, err := dbPkg.NewClient("")
-	if err != nil {
-		panic(err)
-	}
-	err = db.AutoMigrate(&model.User{})
+	db, err := infrastructure.CreateDBWithMigration()
 	if err != nil {
 		panic(err)
 	}
 
-	jwtGenerator, err := jwtutils.NewJWTGenerator(cfg.PrivateKeyPath)
-	if err != nil {
-		panic(err)
-	}
-	jwtValidator, err := jwtutils.NewJWTValidator(cfg.PublicKeyPath)
+	jwtGenerator, jwtValidator, err := infrastructure.CreateJWTUtils(cfg)
 	if err != nil {
 		panic(err)
 	}

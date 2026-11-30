@@ -56,9 +56,10 @@ func NewEngine(
 }
 
 type handlers struct {
-	healthHandler handler.Health
-	linkHandler   handler.ShortenURL
-	userHandler   handler.UserHandler
+	healthHandler   handler.Health
+	linkHandler     handler.ShortenURL
+	userHandler     handler.UserHandler
+	bookmarkHandler handler.BookmarkHandler
 }
 
 func (e *engine) initHandlers() *handlers {
@@ -74,10 +75,15 @@ func (e *engine) initHandlers() *handlers {
 	userSvc := service.NewUserService(userRepo, e.jwtGenerator, e.cfg)
 	userHandler := handler.NewUserHandler(userSvc)
 
+	bookmarkRepo := repository.NewBookmarkRepository(e.db)
+	bookmarkSvc := service.NewBookmarkService(bookmarkRepo, genCodeSvc)
+	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvc)
+
 	return &handlers{
-		healthHandler: healthHandler,
-		linkHandler:   shortenURLHandler,
-		userHandler:   userHandler,
+		healthHandler:   healthHandler,
+		linkHandler:     shortenURLHandler,
+		userHandler:     userHandler,
+		bookmarkHandler: bookmarkHandler,
 	}
 }
 
@@ -112,6 +118,12 @@ func (e *engine) initRoutes() {
 		{
 			selfInfoRoutes.GET("", allHandlers.userHandler.GetSelfInfo)
 			selfInfoRoutes.PUT("", allHandlers.userHandler.EditSelfInfo)
+		}
+
+		bookmarkRoutes := privateV1Routes.Group("/bookmarks")
+		{
+			bookmarkRoutes.POST("", allHandlers.bookmarkHandler.AddBookmark)
+			bookmarkRoutes.GET("", allHandlers.bookmarkHandler.GetBookmarks)
 		}
 	}
 }

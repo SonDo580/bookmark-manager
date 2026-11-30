@@ -15,4 +15,5 @@ const (
 	MsgWrongCredentials      = "wrong username or password"
 	MsgLackAuthHeader        = "Authorization header required"
 	MsgWrongAuthHeaderFormat = "Authorization header format must be Bearer"
+	MsgCodeAlreadyExists     = "code already exists"
 )
