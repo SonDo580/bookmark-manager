@@ -26,6 +26,8 @@ func createMigrator(db *gorm.DB) (*migrate.Migrate, error) {
 	return migrate.NewWithDatabaseInstance(migrationSource, db.Name(), driver)
 }
 
+type MigrateFn func(*gorm.DB) error
+
 func ApplyPendingMigrations(db *gorm.DB) error {
 	migrator, err := createMigrator(db)
 	if err != nil {

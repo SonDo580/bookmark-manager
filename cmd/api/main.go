@@ -5,6 +5,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/config"
 	"github.com/SonDo580/bookmark-manager/internal/infrastructure"
 	"github.com/SonDo580/bookmark-manager/pkg/logger"
+	redisPkg "github.com/SonDo580/bookmark-manager/pkg/redis"
 )
 
 // @title           Bookmark Manager API
@@ -22,7 +23,7 @@ func main() {
 
 	logger.SetLogLevel(cfg.LogLevel)
 
-	redisClient, err := infrastructure.CreateRedisClient()
+	redisClient, err := redisPkg.NewClient("")
 	if err != nil {
 		panic(err)
 	}
