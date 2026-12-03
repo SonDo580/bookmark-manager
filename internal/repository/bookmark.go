@@ -8,6 +8,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/constants"
 	"github.com/SonDo580/bookmark-manager/internal/model"
 	dbPkg "github.com/SonDo580/bookmark-manager/pkg/db"
+	"github.com/SonDo580/bookmark-manager/pkg/utils"
 	"gorm.io/gorm"
 )
 
@@ -25,21 +26,34 @@ func NewBookmarkRepository(db *gorm.DB) BookmarkRepository {
 	return &bookmarkRepository{db: db}
 }
 
-var ErrDuplicateCode = errors.New(constants.MsgCodeAlreadyExists)
+var ErrDuplicateBookmarkURLByUser = errors.New(constants.MsgDuplicateBookmarkURLByUser)
 
 func (r *bookmarkRepository) CreateBookmark(ctx context.Context, bookmark *model.Bookmark) error {
-	err := r.db.WithContext(ctx).Create(bookmark).Error
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(bookmark).Error; err != nil {
+			return dbPkg.CatchDBError(
+				[]dbPkg.ErrorFilter{
+					dbPkg.UniqueViolationFilter(
+						"uq_bookmarks_user_id_url",
+						"bookmarks.user_id, bookmarks.url",
+						ErrDuplicateBookmarkURLByUser,
+					)},
+				err,
+			)
+		}
 
-	if err != nil {
-		return dbPkg.CatchDBError(
-			[]dbPkg.ErrorFilter{
-				dbPkg.UniqueViolationFilter("uq_bookmarks_code", "bookmarks.code", ErrDuplicateCode),
-			},
-			err,
-		)
-	}
+		code, err := utils.EncodeBase62(bookmark.CodeInt)
+		if err != nil {
+			return err
+		}
 
-	return nil
+		if err := tx.Model(bookmark).Update("code", code).Error; err != nil {
+			return err
+		}
+		bookmark.Code = &code
+
+		return nil
+	})
 }
 
 func (r *bookmarkRepository) GetBookmarks(

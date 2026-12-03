@@ -1,5 +1,25 @@
 basePath: /
 definitions:
+  dto.AddBookmarkRequestBody:
+    properties:
+      description:
+        example: Google
+        maxLength: 255
+        type: string
+      url:
+        example: https://google.com
+        type: string
+    required:
+    - description
+    - url
+    type: object
+  dto.AddBookmarkResponse:
+    properties:
+      data:
+        $ref: '#/definitions/model.Bookmark'
+      message:
+        type: string
+    type: object
   dto.EditSelfInfoRequest:
     properties:
       display_name:
@@ -22,6 +42,17 @@ definitions:
       details: {}
       message:
         type: string
+    type: object
+  dto.GetBookmarksResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.Bookmark'
+        type: array
+      message:
+        type: string
+      pagination:
+        $ref: '#/definitions/dto.Pagination'
     type: object
   dto.GetSelfInfoResponse:
     properties:
@@ -56,6 +87,15 @@ definitions:
         type: string
       message:
         type: string
+    type: object
+  dto.Pagination:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
     type: object
   dto.RegisterRequest:
     properties:
@@ -102,6 +142,23 @@ definitions:
       message:
         type: string
     type: object
+  model.Bookmark:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      updated_at:
+        type: string
+      url:
+        type: string
+      user_id:
+        type: string
+    type: object
   model.User:
     properties:
       created_at:
@@ -140,6 +197,84 @@ paths:
       summary: Health check
       tags:
       - health
+  /v1/bookmarks:
+    get:
+      description: Get all bookmarks of current user.
+      parameters:
+      - in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        required: true
+        type: integer
+      - in: query
+        minimum: 1
+        name: page
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.GetBookmarksResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all bookmarks
+      tags:
+      - bookmark
+    post:
+      consumes:
+      - application/json
+      description: Create a new bookmark.
+      parameters:
+      - description: Input required
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddBookmarkRequestBody'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.AddBookmarkResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a bookmark
+      tags:
+      - bookmark
   /v1/links/redirect/{code}:
     get:
       description: Redirect to original URL.
@@ -197,8 +332,6 @@ paths:
       - link
   /v1/self/info:
     get:
-      consumes:
-      - application/json
       description: Get your information.
       produces:
       - application/json

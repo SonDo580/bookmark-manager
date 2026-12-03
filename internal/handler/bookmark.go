@@ -53,10 +53,10 @@ func (h *bookmarkHandler) AddBookmark(c *gin.Context) {
 	bookmark, err := h.svc.AddBookmark(c, input.Description, input.URL, userID)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrDuplicateCode):
+		case errors.Is(err, service.ErrDuplicateBookmarkURLByUser):
 			c.AbortWithStatusJSON(
 				http.StatusConflict,
-				dto.ErrorResponse{Message: constants.MsgCodeAlreadyExists},
+				dto.ErrorResponse{Message: constants.MsgDuplicateBookmarkURLByUser},
 			)
 		default:
 			log.Error().Err(err).Msg("AddBookmark failed")

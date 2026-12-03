@@ -76,7 +76,7 @@ func (e *engine) initHandlers() *handlers {
 	userHandler := handler.NewUserHandler(userSvc)
 
 	bookmarkRepo := repository.NewBookmarkRepository(e.db)
-	bookmarkSvc := service.NewBookmarkService(bookmarkRepo, genCodeSvc)
+	bookmarkSvc := service.NewBookmarkService(bookmarkRepo)
 	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvc)
 
 	return &handlers{

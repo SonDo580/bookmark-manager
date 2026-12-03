@@ -15,39 +15,26 @@ type BookmarkService interface {
 }
 
 type bookmarkService struct {
-	repo    repository.BookmarkRepository
-	codeGen GenCode
+	repo repository.BookmarkRepository
 }
 
-func NewBookmarkService(repo repository.BookmarkRepository, codeGen GenCode) BookmarkService {
-	return &bookmarkService{
-		repo:    repo,
-		codeGen: codeGen,
-	}
+func NewBookmarkService(repo repository.BookmarkRepository) BookmarkService {
+	return &bookmarkService{repo: repo}
 }
 
-const BookmarkCodeLength = 8
-
-var ErrDuplicateCode = errors.New(constants.MsgCodeAlreadyExists)
+var ErrDuplicateBookmarkURLByUser = errors.New(constants.MsgDuplicateBookmarkURLByUser)
 
 func (s *bookmarkService) AddBookmark(ctx context.Context, description, url, userID string) (*model.Bookmark, error) {
-	code, err := s.codeGen.GenerateCode(BookmarkCodeLength)
-	if err != nil {
-		return nil, err
-	}
-
 	bookmark := &model.Bookmark{
 		Description: description,
 		URL:         url,
 		UserID:      userID,
-		Code:        code,
 	}
 
-	err = s.repo.CreateBookmark(ctx, bookmark)
-	if err != nil {
+	if err := s.repo.CreateBookmark(ctx, bookmark); err != nil {
 		switch {
-		case errors.Is(err, repository.ErrDuplicateCode):
-			return nil, ErrDuplicateCode
+		case errors.Is(err, repository.ErrDuplicateBookmarkURLByUser):
+			return nil, ErrDuplicateBookmarkURLByUser
 		default:
 			return nil, err
 		}
