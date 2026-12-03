@@ -67,8 +67,7 @@ func (e *engine) initHandlers() *handlers {
 	healthHandler := handler.NewHealth(e.cfg, healthSvc)
 
 	urlStorageRepo := repository.NewURLStorage(e.redisClient)
-	genCodeSvc := service.NewGenCode()
-	shortenURLSvc := service.NewShortenURL(urlStorageRepo, genCodeSvc)
+	shortenURLSvc := service.NewShortenURL(urlStorageRepo)
 	shortenURLHandler := handler.NewShortenURL(shortenURLSvc)
 
 	userRepo := repository.NewUserRepository(e.db)

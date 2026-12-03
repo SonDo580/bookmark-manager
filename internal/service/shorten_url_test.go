@@ -7,76 +7,67 @@ import (
 	"time"
 
 	repository_mocks "github.com/SonDo580/bookmark-manager/internal/repository/mocks"
-	service_mocks "github.com/SonDo580/bookmark-manager/internal/service/mocks"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 func TestShortenURL_CreateShortenedLink(t *testing.T) {
 	t.Parallel()
 
 	const (
-		testURL  = "https://facebook.com"
-		testCode = "abc1234"
-		testExp  = 1 * time.Hour
+		testURL = "https://facebook.com"
+		testExp = 1 * time.Hour
 	)
 
-	errGenCode := errors.New("fail to generate code")
 	errStore := errors.New("fail to store")
 
 	testCases := []struct {
-		name         string
-		setupMocks   func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode)
-		expectedCode string
-		expectedErr  error
+		name        string
+		setupMocks  func(ctx context.Context, mockRepo *repository_mocks.URLStorage)
+		expectCode  bool
+		expectedErr error
 	}{
 		{
 			name: "success",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode) {
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return(testCode, nil).Once()
-				mockRepo.On("StoreURL", ctx, testCode, testURL, testExp).Return(true, nil).Once()
+			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
+				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+					Return(true, nil).Once()
 			},
-			expectedCode: testCode,
-			expectedErr:  nil,
+			expectCode:  true,
+			expectedErr: nil,
 		},
 		{
 			name: "success: retry on collision",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode) {
+			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
 				// Collide
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return(testCode, nil).Once()
-				mockRepo.On("StoreURL", ctx, testCode, testURL, testExp).Return(false, nil).Once()
+				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+					Return(false, nil).Once()
 
 				// Retry
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return(testCode, nil).Once()
-				mockRepo.On("StoreURL", ctx, testCode, testURL, testExp).Return(true, nil).Once()
+				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+					Return(true, nil).Once()
 			},
-			expectedCode: testCode,
-			expectedErr:  nil,
-		},
-		{
-			name: "fail: code generation error",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode) {
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return("", errGenCode).Once()
-			},
-			expectedCode: "",
-			expectedErr:  errGenCode,
+			expectCode:  true,
+			expectedErr: nil,
 		},
 		{
 			name: "fail: storage error",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode) {
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return(testCode, nil).Once()
-				mockRepo.On("StoreURL", ctx, testCode, testURL, testExp).Return(false, errStore).Once()
+			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
+				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+					Return(false, errStore).Once()
 			},
-			expectedCode: "",
-			expectedErr:  errStore,
+			expectCode:  false,
+			expectedErr: errStore,
 		},
 		{
 			name: "fail: exhaust max retries",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage, mockGenCode *service_mocks.GenCode) {
-				mockGenCode.On("GenerateCode", DefaultCodeLength).Return(testCode, nil).Times(MaxRetries)
-				mockRepo.On("StoreURL", ctx, testCode, testURL, testExp).Return(false, nil).Times(MaxRetries)
+			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
+				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+					Return(false, nil).Times(MaxRetries)
 			},
-			expectedCode: "",
-			expectedErr:  ErrMaxRetriesExceeded,
+			expectCode:  false,
+			expectedErr: ErrMaxRetriesExceeded,
 		},
 	}
 
@@ -86,24 +77,22 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 
 			ctx := t.Context()
 
-			mockGenCode := service_mocks.NewGenCode(t)
 			mockRepo := repository_mocks.NewURLStorage(t)
-			tc.setupMocks(ctx, mockRepo, mockGenCode)
+			tc.setupMocks(ctx, mockRepo)
 
-			svc := NewShortenURL(mockRepo, mockGenCode)
+			svc := NewShortenURL(mockRepo)
 
 			code, err := svc.CreateShortenedLink(ctx, testURL, testExp)
 
-			assert.Equal(t, tc.expectedCode, code)
-
-			if tc.expectedErr != nil {
-				assert.ErrorIs(t, err, tc.expectedErr)
+			if tc.expectCode {
+				require.NoError(t, err)
+				assert.NotEmpty(t, code)
 			} else {
-				assert.NoError(t, err)
+				assert.Empty(t, code)
+				require.ErrorIs(t, err, tc.expectedErr)
 			}
 
 			mockRepo.AssertExpectations(t)
-			mockGenCode.AssertExpectations(t)
 		})
 	}
 }
@@ -163,11 +152,10 @@ func TestShortenURL_GetURLFromCode(t *testing.T) {
 
 			ctx := t.Context()
 
-			mockGenCode := service_mocks.NewGenCode(t)
 			mockRepo := repository_mocks.NewURLStorage(t)
 			tc.setupMocks(ctx, mockRepo)
 
-			svc := NewShortenURL(mockRepo, mockGenCode)
+			svc := NewShortenURL(mockRepo)
 
 			url, err := svc.GetURLFromCode(ctx, tc.code)
 
@@ -180,7 +168,6 @@ func TestShortenURL_GetURLFromCode(t *testing.T) {
 			}
 
 			mockRepo.AssertExpectations(t)
-			mockGenCode.AssertExpectations(t)
 		})
 	}
 }

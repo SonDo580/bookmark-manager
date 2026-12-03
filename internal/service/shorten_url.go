@@ -7,6 +7,7 @@ import (
 
 	"github.com/SonDo580/bookmark-manager/internal/constants"
 	"github.com/SonDo580/bookmark-manager/internal/repository"
+	"github.com/SonDo580/bookmark-manager/pkg/utils"
 )
 
 //go:generate mockery --name=ShortenURL --filename shorten_url.go --outpkg service_mocks
@@ -16,21 +17,21 @@ type ShortenURL interface {
 }
 
 type shortenURL struct {
-	r       repository.URLStorage
-	genCode GenCode
+	r repository.URLStorage
 }
 
-func NewShortenURL(r repository.URLStorage, genCode GenCode) ShortenURL {
-	return &shortenURL{r: r, genCode: genCode}
+func NewShortenURL(r repository.URLStorage) ShortenURL {
+	return &shortenURL{r: r}
 }
 
+const TempCodeLength = 7
 const MaxRetries = 5 // arbitrary
 
 var ErrMaxRetriesExceeded = errors.New("failed to generate code after all attempts")
 
 func (s *shortenURL) CreateShortenedLink(ctx context.Context, url string, exp time.Duration) (string, error) {
 	for range MaxRetries {
-		code, err := s.genCode.GenerateCode(DefaultCodeLength)
+		code, err := utils.GenerateRandomCode(TempCodeLength)
 		if err != nil {
 			return "", err
 		}

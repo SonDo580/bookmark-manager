@@ -1,19 +1,26 @@
 package utils
 
-import "fmt"
+import (
+	"crypto/rand"
+	"fmt"
+	"math/big"
+	"strings"
+)
 
+// Base62 alphabet
 const alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const base = int64(len(alphabet))
 
-const permanentCodePrefixes = "hijklmnopqrstuvwxyz"
+const TempCodePrefixes = "abcdefg"
+const PermanentCodePrefixes = "hijklmnopqrstuvwxyz"
 
 func EncodeBase62(val int64) (string, error) {
 	if val <= 0 {
-		return "", fmt.Errorf("invalid code_int %d: must be positive", val)
+		return "", fmt.Errorf("invalid val %d: must be positive", val)
 	}
 
-	prefix_idx := int(val % int64(len(permanentCodePrefixes)))
-	prefix := permanentCodePrefixes[prefix_idx]
+	prefixIdx := val % int64(len(PermanentCodePrefixes))
+	prefix := PermanentCodePrefixes[prefixIdx]
 
 	var buf []byte
 	for val > 0 {
@@ -28,4 +35,53 @@ func EncodeBase62(val int64) (string, error) {
 	}
 
 	return string(prefix) + string(buf), nil
+}
+
+func GenerateRandomCode(bodyLen int) (string, error) {
+	if bodyLen <= 0 {
+		return "", fmt.Errorf("invalid bodyLen %d: must be positive", bodyLen)
+	}
+
+	prefixIdx, err := rand.Int(rand.Reader, big.NewInt(int64(len(TempCodePrefixes))))
+	if err != nil {
+		return "", err
+	}
+
+	buf := make([]byte, 1+bodyLen)
+	buf[0] = TempCodePrefixes[prefixIdx.Int64()]
+
+	alphabetLen := big.NewInt(base)
+	for i := 1; i <= bodyLen; i++ {
+		idx, err := rand.Int(rand.Reader, alphabetLen)
+		if err != nil {
+			return "", err
+		}
+		buf[i] = alphabet[idx.Int64()]
+	}
+
+	return string(buf), nil
+}
+
+type CodeSource int
+
+const (
+	CodeSourceUnknown = iota
+	CodeSourceTemp
+	CodeSourcePermanent
+)
+
+func ClassifyCode(code string) CodeSource {
+	if code == "" {
+		return CodeSourceUnknown
+	}
+
+	first := code[0]
+	switch {
+	case strings.IndexByte(TempCodePrefixes, first) >= 0:
+		return CodeSourceTemp
+	case strings.IndexByte(PermanentCodePrefixes, first) >= 0:
+		return CodeSourcePermanent
+	default:
+		return CodeSourceUnknown
+	}
 }
