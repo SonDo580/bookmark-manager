@@ -67,14 +67,14 @@ func (e *engine) initHandlers() *handlers {
 	healthHandler := handler.NewHealth(e.cfg, healthSvc)
 
 	urlStorageRepo := repository.NewURLStorage(e.redisClient)
-	shortenURLSvc := service.NewShortenURL(urlStorageRepo)
+	bookmarkRepo := repository.NewBookmarkRepository(e.db)
+	shortenURLSvc := service.NewShortenURL(urlStorageRepo, bookmarkRepo)
 	shortenURLHandler := handler.NewShortenURL(shortenURLSvc)
 
 	userRepo := repository.NewUserRepository(e.db)
 	userSvc := service.NewUserService(userRepo, e.jwtGenerator, e.cfg)
 	userHandler := handler.NewUserHandler(userSvc)
 
-	bookmarkRepo := repository.NewBookmarkRepository(e.db)
 	bookmarkSvc := service.NewBookmarkService(bookmarkRepo)
 	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvc)
 

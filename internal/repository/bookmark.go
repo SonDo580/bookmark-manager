@@ -16,6 +16,7 @@ type BookmarkRepository interface {
 	CreateBookmark(ctx context.Context, bookmark *model.Bookmark) error
 	GetBookmarks(ctx context.Context, userID string, offset, limit int) ([]*model.Bookmark, error)
 	GetBookmarksCount(ctx context.Context, userID string) (int64, error)
+	GetBookmarkByCode(ctx context.Context, code string) (*model.Bookmark, error)
 }
 
 type bookmarkRepository struct {
@@ -26,18 +27,25 @@ func NewBookmarkRepository(db *gorm.DB) BookmarkRepository {
 	return &bookmarkRepository{db: db}
 }
 
-var ErrDuplicateBookmarkURLByUser = errors.New(constants.MsgDuplicateBookmarkURLByUser)
+var (
+	ErrDuplicateBookmarkURLByUser = errors.New(constants.MsgDuplicateBookmarkURLByUser)
+	ErrBookmarkNotFound           = errors.New(constants.MsgBookmarkNotFound)
+)
+
+var (
+	duplicateBookmarkURLByUserFilter = dbPkg.UniqueViolationFilter(
+		"uq_bookmarks_user_id_url",
+		"bookmarks.user_id, bookmarks.url",
+		ErrDuplicateBookmarkURLByUser,
+	)
+	bookmarkNotFoundFilter = dbPkg.NoRecordFilter(ErrBookmarkNotFound)
+)
 
 func (r *bookmarkRepository) CreateBookmark(ctx context.Context, bookmark *model.Bookmark) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(bookmark).Error; err != nil {
 			return dbPkg.CatchDBError(
-				[]dbPkg.ErrorFilter{
-					dbPkg.UniqueViolationFilter(
-						"uq_bookmarks_user_id_url",
-						"bookmarks.user_id, bookmarks.url",
-						ErrDuplicateBookmarkURLByUser,
-					)},
+				[]dbPkg.ErrorFilter{duplicateBookmarkURLByUserFilter},
 				err,
 			)
 		}
@@ -93,4 +101,21 @@ func (r *bookmarkRepository) GetBookmarksCount(ctx context.Context, userID strin
 	}
 
 	return count, nil
+}
+
+func (r *bookmarkRepository) GetBookmarkByCode(ctx context.Context, code string) (*model.Bookmark, error) {
+	bookmark := &model.Bookmark{}
+
+	err := r.db.WithContext(ctx).
+		Where("code = ?", code).
+		First(bookmark).Error
+
+	if err != nil {
+		return nil, dbPkg.CatchDBError(
+			[]dbPkg.ErrorFilter{bookmarkNotFoundFilter},
+			err,
+		)
+	}
+
+	return bookmark, nil
 }

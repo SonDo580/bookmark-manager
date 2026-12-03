@@ -17,4 +17,5 @@ const (
 	MsgWrongAuthHeaderFormat      = "Authorization header format must be Bearer"
 	MsgCodeAlreadyExists          = "code already exists"
 	MsgDuplicateBookmarkURLByUser = "URL already bookmarked by current user"
+	MsgBookmarkNotFound           = "bookmark not found"
 )
