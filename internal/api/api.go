@@ -9,6 +9,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/config"
 	"github.com/SonDo580/bookmark-manager/internal/handler"
 	"github.com/SonDo580/bookmark-manager/internal/repository"
+	"github.com/SonDo580/bookmark-manager/internal/repository/cache"
 	"github.com/SonDo580/bookmark-manager/internal/service"
 	"github.com/SonDo580/bookmark-manager/pkg/jwtutils"
 	"github.com/gin-gonic/gin"
@@ -56,9 +57,10 @@ func NewEngine(
 }
 
 type handlers struct {
-	healthHandler handler.Health
-	linkHandler   handler.ShortenURL
-	userHandler   handler.UserHandler
+	healthHandler   handler.Health
+	linkHandler     handler.ShortenURL
+	userHandler     handler.UserHandler
+	bookmarkHandler handler.BookmarkHandler
 }
 
 func (e *engine) initHandlers() *handlers {
@@ -66,18 +68,24 @@ func (e *engine) initHandlers() *handlers {
 	healthHandler := handler.NewHealth(e.cfg, healthSvc)
 
 	urlStorageRepo := repository.NewURLStorage(e.redisClient)
-	genCodeSvc := service.NewGenCode()
-	shortenURLSvc := service.NewShortenURL(urlStorageRepo, genCodeSvc)
+	bookmarkRepo := repository.NewBookmarkRepository(e.db)
+	shortenURLSvc := service.NewShortenURL(urlStorageRepo, bookmarkRepo)
 	shortenURLHandler := handler.NewShortenURL(shortenURLSvc)
 
 	userRepo := repository.NewUserRepository(e.db)
 	userSvc := service.NewUserService(userRepo, e.jwtGenerator, e.cfg)
 	userHandler := handler.NewUserHandler(userSvc)
 
+	cache := cache.NewRedisDB(e.redisClient)
+	bookmarkSvc := service.NewBookmarkService(bookmarkRepo)
+	bookmarkSvcWithCache := service.NewBookmarkServiceWithCache(bookmarkSvc, cache)
+	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvcWithCache)
+
 	return &handlers{
-		healthHandler: healthHandler,
-		linkHandler:   shortenURLHandler,
-		userHandler:   userHandler,
+		healthHandler:   healthHandler,
+		linkHandler:     shortenURLHandler,
+		userHandler:     userHandler,
+		bookmarkHandler: bookmarkHandler,
 	}
 }
 
@@ -112,6 +120,12 @@ func (e *engine) initRoutes() {
 		{
 			selfInfoRoutes.GET("", allHandlers.userHandler.GetSelfInfo)
 			selfInfoRoutes.PUT("", allHandlers.userHandler.EditSelfInfo)
+		}
+
+		bookmarkRoutes := privateV1Routes.Group("/bookmarks")
+		{
+			bookmarkRoutes.POST("", allHandlers.bookmarkHandler.AddBookmark)
+			bookmarkRoutes.GET("", allHandlers.bookmarkHandler.GetBookmarks)
 		}
 	}
 }

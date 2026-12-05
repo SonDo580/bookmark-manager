@@ -49,5 +49,6 @@ FROM alpine:3.23.2 AS run
 WORKDIR /app
 
 COPY --from=build /opt/app/bookmark_service .
+COPY --from=build /opt/app/migrations ./migrations
 
 CMD ["/app/bookmark_service"]

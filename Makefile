@@ -1,4 +1,4 @@
-.PHONY: swagger run dev test docker-build docker-test docker-login docker-push
+.PHONY: swagger run dev test docker-build docker-test docker-login docker-push generate-key migrate-up migrate-down
 
 swagger:
 	go tool swag init -g cmd/api/main.go
@@ -61,3 +61,9 @@ docker-push:
 generate-key:
 	openssl genpkey -algorithm RSA -out private.pem -pkeyopt rsa_keygen_bits:2048
 	openssl rsa -pubout -in private.pem -out public.pem
+
+migrate-up:
+	go run cmd/migrate/main.go up
+
+migrate-down:
+	go run cmd/migrate/main.go down
