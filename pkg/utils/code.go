@@ -11,16 +11,16 @@ import (
 const alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const base = int64(len(alphabet))
 
-const TempCodePrefixes = "abcdefg"
-const PermanentCodePrefixes = "hijklmnopqrstuvwxyz"
+const tempCodePrefixes = "abcdefg"
+const permanentCodePrefixes = "hijklmnopqrstuvwxyz"
 
 func EncodeBase62(val int64) (string, error) {
 	if val <= 0 {
 		return "", fmt.Errorf("invalid val %d: must be positive", val)
 	}
 
-	prefixIdx := val % int64(len(PermanentCodePrefixes))
-	prefix := PermanentCodePrefixes[prefixIdx]
+	prefixIdx := val % int64(len(permanentCodePrefixes))
+	prefix := permanentCodePrefixes[prefixIdx]
 
 	var buf []byte
 	for val > 0 {
@@ -42,13 +42,13 @@ func GenerateRandomCode(bodyLen int) (string, error) {
 		return "", fmt.Errorf("invalid bodyLen %d: must be positive", bodyLen)
 	}
 
-	prefixIdx, err := rand.Int(rand.Reader, big.NewInt(int64(len(TempCodePrefixes))))
+	prefixIdx, err := rand.Int(rand.Reader, big.NewInt(int64(len(tempCodePrefixes))))
 	if err != nil {
 		return "", err
 	}
 
 	buf := make([]byte, 1+bodyLen)
-	buf[0] = TempCodePrefixes[prefixIdx.Int64()]
+	buf[0] = tempCodePrefixes[prefixIdx.Int64()]
 
 	alphabetLen := big.NewInt(base)
 	for i := 1; i <= bodyLen; i++ {
@@ -77,9 +77,9 @@ func ClassifyCode(code string) CodeSource {
 
 	first := code[0]
 	switch {
-	case strings.IndexByte(TempCodePrefixes, first) >= 0:
+	case strings.IndexByte(tempCodePrefixes, first) >= 0:
 		return CodeSourceTemp
-	case strings.IndexByte(PermanentCodePrefixes, first) >= 0:
+	case strings.IndexByte(permanentCodePrefixes, first) >= 0:
 		return CodeSourcePermanent
 	default:
 		return CodeSourceUnknown

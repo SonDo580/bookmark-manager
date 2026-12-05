@@ -35,7 +35,7 @@ var (
 var (
 	duplicateBookmarkURLByUserFilter = dbPkg.UniqueViolationFilter(
 		"uq_bookmarks_user_id_url",
-		"bookmarks.user_id, bookmarks.url",
+		"bookmarks.url, bookmarks.user_id",
 		ErrDuplicateBookmarkURLByUser,
 	)
 	bookmarkNotFoundFilter = dbPkg.NoRecordFilter(ErrBookmarkNotFound)

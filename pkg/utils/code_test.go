@@ -94,7 +94,7 @@ func TestGenerateRandomCode(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 				assert.Len(t, code, tc.bodyLen+1) // +1 for prefix
-				assert.Contains(t, TempCodePrefixes, string(code[0]))
+				assert.Contains(t, tempCodePrefixes, string(code[0]))
 				for _, ch := range code[1:] {
 					assert.Contains(t, alphabet, string(ch))
 				}
