@@ -12,7 +12,7 @@ import (
 //go:generate mockery --name=BookmarkService --filename bookmark.go --outpkg service_mocks
 type BookmarkService interface {
 	AddBookmark(ctx context.Context, description, url, userID string) (*model.Bookmark, error)
-	GetBookmarks(ctx context.Context, userID string, page, limit int) ([]*model.Bookmark, int64, error)
+	GetBookmarks(ctx context.Context, userID string, offset, limit int) ([]*model.Bookmark, int64, error)
 }
 
 type bookmarkService struct {

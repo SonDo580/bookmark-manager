@@ -44,9 +44,9 @@ func (_m *BookmarkService) AddBookmark(ctx context.Context, description string, 
 	return r0, r1
 }
 
-// GetBookmarks provides a mock function with given fields: ctx, userID, page, limit
-func (_m *BookmarkService) GetBookmarks(ctx context.Context, userID string, page int, limit int) ([]*model.Bookmark, int64, error) {
-	ret := _m.Called(ctx, userID, page, limit)
+// GetBookmarks provides a mock function with given fields: ctx, userID, offset, limit
+func (_m *BookmarkService) GetBookmarks(ctx context.Context, userID string, offset int, limit int) ([]*model.Bookmark, int64, error) {
+	ret := _m.Called(ctx, userID, offset, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetBookmarks")
@@ -56,10 +56,10 @@ func (_m *BookmarkService) GetBookmarks(ctx context.Context, userID string, page
 	var r1 int64
 	var r2 error
 	if rf, ok := ret.Get(0).(func(context.Context, string, int, int) ([]*model.Bookmark, int64, error)); ok {
-		return rf(ctx, userID, page, limit)
+		return rf(ctx, userID, offset, limit)
 	}
 	if rf, ok := ret.Get(0).(func(context.Context, string, int, int) []*model.Bookmark); ok {
-		r0 = rf(ctx, userID, page, limit)
+		r0 = rf(ctx, userID, offset, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]*model.Bookmark)
@@ -67,13 +67,13 @@ func (_m *BookmarkService) GetBookmarks(ctx context.Context, userID string, page
 	}
 
 	if rf, ok := ret.Get(1).(func(context.Context, string, int, int) int64); ok {
-		r1 = rf(ctx, userID, page, limit)
+		r1 = rf(ctx, userID, offset, limit)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
 
 	if rf, ok := ret.Get(2).(func(context.Context, string, int, int) error); ok {
-		r2 = rf(ctx, userID, page, limit)
+		r2 = rf(ctx, userID, offset, limit)
 	} else {
 		r2 = ret.Error(2)
 	}

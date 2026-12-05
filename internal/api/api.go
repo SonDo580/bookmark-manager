@@ -9,6 +9,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/config"
 	"github.com/SonDo580/bookmark-manager/internal/handler"
 	"github.com/SonDo580/bookmark-manager/internal/repository"
+	"github.com/SonDo580/bookmark-manager/internal/repository/cache"
 	"github.com/SonDo580/bookmark-manager/internal/service"
 	"github.com/SonDo580/bookmark-manager/pkg/jwtutils"
 	"github.com/gin-gonic/gin"
@@ -75,8 +76,10 @@ func (e *engine) initHandlers() *handlers {
 	userSvc := service.NewUserService(userRepo, e.jwtGenerator, e.cfg)
 	userHandler := handler.NewUserHandler(userSvc)
 
+	cache := cache.NewRedisDB(e.redisClient)
 	bookmarkSvc := service.NewBookmarkService(bookmarkRepo)
-	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvc)
+	bookmarkSvcWithCache := service.NewBookmarkServiceWithCache(bookmarkSvc, cache)
+	bookmarkHandler := handler.NewBookmarkHandler(bookmarkSvcWithCache)
 
 	return &handlers{
 		healthHandler:   healthHandler,
