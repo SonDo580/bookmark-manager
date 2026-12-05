@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SonDo580/bookmark-manager/internal/model"
+	"github.com/SonDo580/bookmark-manager/internal/repository"
 	repository_mocks "github.com/SonDo580/bookmark-manager/internal/repository/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -24,14 +26,14 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 
 	testCases := []struct {
 		name        string
-		setupMocks  func(ctx context.Context, mockRepo *repository_mocks.URLStorage)
+		setupMocks  func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage)
 		expectCode  bool
 		expectedErr error
 	}{
 		{
 			name: "success",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage) {
+				mockTempLinkRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
 					Return(true, nil).Once()
 			},
 			expectCode:  true,
@@ -39,13 +41,13 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 		},
 		{
 			name: "success: retry on collision",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage) {
 				// Collide
-				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+				mockTempLinkRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
 					Return(false, nil).Once()
 
 				// Retry
-				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+				mockTempLinkRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
 					Return(true, nil).Once()
 			},
 			expectCode:  true,
@@ -53,8 +55,8 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 		},
 		{
 			name: "fail: storage error",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage) {
+				mockTempLinkRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
 					Return(false, errStore).Once()
 			},
 			expectCode:  false,
@@ -62,8 +64,8 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 		},
 		{
 			name: "fail: exhaust max retries",
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage) {
+				mockTempLinkRepo.On("StoreURL", ctx, mock.AnythingOfType("string"), testURL, testExp).
 					Return(false, nil).Times(MaxRetries)
 			},
 			expectCode:  false,
@@ -77,10 +79,11 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 
 			ctx := t.Context()
 
-			mockRepo := repository_mocks.NewURLStorage(t)
-			tc.setupMocks(ctx, mockRepo)
+			mockTempLinkRepo := repository_mocks.NewURLStorage(t)
+			mockBookmarkRepo := repository_mocks.NewBookmarkRepository(t)
+			tc.setupMocks(ctx, mockTempLinkRepo)
 
-			svc := NewShortenURL(mockRepo)
+			svc := NewShortenURL(mockTempLinkRepo, mockBookmarkRepo)
 
 			code, err := svc.CreateShortenedLink(ctx, testURL, testExp)
 
@@ -92,7 +95,7 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 				require.ErrorIs(t, err, tc.expectedErr)
 			}
 
-			mockRepo.AssertExpectations(t)
+			mockTempLinkRepo.AssertExpectations(t)
 		})
 	}
 }
@@ -101,48 +104,90 @@ func TestShortenURL_GetURLFromCode(t *testing.T) {
 	t.Parallel()
 
 	const (
-		testURL  = "https://facebook.com"
-		testCode = "abc1234"
+		testURL      = "https://facebook.com"
+		testTempCode = "abcd1234"
 	)
+	testPermanentCode := "hilk1234"
 
 	errGetURL := errors.New("fail to get URL")
 
 	testCases := []struct {
 		name        string
 		code        string
-		setupMocks  func(ctx context.Context, mockRepo *repository_mocks.URLStorage)
+		setupMocks  func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository)
 		expectedURL string
 		expectedErr error
 	}{
 		{
-			name: "success",
-			code: testCode,
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("GetURL", ctx, testCode).
+			name: "(temp code) found",
+			code: testTempCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockTempLinkRepo.On("GetURL", ctx, testTempCode).
 					Return(testURL, nil).Once()
 			},
 			expectedURL: testURL,
 			expectedErr: nil,
 		},
 		{
-			name: "fail: URL not found",
-			code: testCode,
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("GetURL", ctx, testCode).
+			name: "(temp code) fail: not found",
+			code: testTempCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockTempLinkRepo.On("GetURL", ctx, testTempCode).
 					Return("", ErrURLNotFound).Once()
 			},
 			expectedURL: "",
 			expectedErr: ErrURLNotFound,
 		},
 		{
-			name: "fail: other error",
-			code: testCode,
-			setupMocks: func(ctx context.Context, mockRepo *repository_mocks.URLStorage) {
-				mockRepo.On("GetURL", ctx, testCode).
+			name: "(temp code) fail: other repository error",
+			code: testTempCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockTempLinkRepo.On("GetURL", ctx, testTempCode).
 					Return("", errGetURL).Once()
 			},
 			expectedURL: "",
 			expectedErr: errGetURL,
+		},
+		{
+			name: "(permanent code) found",
+			code: testPermanentCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockBookmarkRepo.
+					On("GetBookmarkByCode", ctx, testPermanentCode).
+					Return(&model.Bookmark{Code: &testPermanentCode, URL: testURL}, nil).
+					Once()
+			},
+			expectedURL: testURL,
+		},
+		{
+			name: "(permanent code) fail: not found",
+			code: testPermanentCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockBookmarkRepo.
+					On("GetBookmarkByCode", mock.Anything, testPermanentCode).
+					Return(nil, repository.ErrBookmarkNotFound).
+					Once()
+			},
+			expectedErr: ErrURLNotFound,
+		},
+		{
+			name: "(permanent code) fail: other repository error",
+			code: testPermanentCode,
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				mockBookmarkRepo.
+					On("GetBookmarkByCode", mock.Anything, testPermanentCode).
+					Return(nil, errGetURL).
+					Once()
+			},
+			expectedErr: errGetURL,
+		},
+		{
+			name: "fail: invalid code",
+			code: "1234abcd", // invalid prefix
+			setupMocks: func(ctx context.Context, mockTempLinkRepo *repository_mocks.URLStorage, mockBookmarkRepo *repository_mocks.BookmarkRepository) {
+				// Neither repo should be called
+			},
+			expectedErr: ErrURLNotFound,
 		},
 	}
 
@@ -152,10 +197,11 @@ func TestShortenURL_GetURLFromCode(t *testing.T) {
 
 			ctx := t.Context()
 
-			mockRepo := repository_mocks.NewURLStorage(t)
-			tc.setupMocks(ctx, mockRepo)
+			mockTempLinkRepo := repository_mocks.NewURLStorage(t)
+			mockBookmarkRepo := repository_mocks.NewBookmarkRepository(t)
+			tc.setupMocks(ctx, mockTempLinkRepo, mockBookmarkRepo)
 
-			svc := NewShortenURL(mockRepo)
+			svc := NewShortenURL(mockTempLinkRepo, mockBookmarkRepo)
 
 			url, err := svc.GetURLFromCode(ctx, tc.code)
 
@@ -167,7 +213,8 @@ func TestShortenURL_GetURLFromCode(t *testing.T) {
 				assert.NoError(t, err)
 			}
 
-			mockRepo.AssertExpectations(t)
+			mockTempLinkRepo.AssertExpectations(t)
+			mockBookmarkRepo.AssertExpectations(t)
 		})
 	}
 }
