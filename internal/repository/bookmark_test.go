@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"fmt"
-	"sync/atomic"
 	"testing"
 	"uuid"
 
@@ -53,11 +52,8 @@ func TestBookmarkRepository_CreateBookmark(t *testing.T) {
 		{ID: userID2, Username: "sonic", Email: "sonic@x.com", DisplayName: "Sonic", Password: "hashed-password"},
 	}
 
-	var codeSeq atomic.Int64
-
 	newBookmark := func(userID, url, desc string) *model.Bookmark {
 		return &model.Bookmark{
-			CodeInt:     codeSeq.Add(1),
 			URL:         url,
 			Description: desc,
 			UserID:      userID,
