@@ -9,6 +9,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/repository"
 )
 
+//go:generate mockery --name=BookmarkService --filename bookmark.go --outpkg service_mocks
 type BookmarkService interface {
 	AddBookmark(ctx context.Context, description, url, userID string) (*model.Bookmark, error)
 	GetBookmarks(ctx context.Context, userID string, page, limit int) ([]*model.Bookmark, int64, error)
