@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/golang-migrate/migrate/v4"
-	"gorm.io/gorm"
 
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
@@ -12,10 +11,10 @@ import (
 
 const migrationSource = "file://./migrations"
 
-type MigrateFn func(*gorm.DB) error
+type MigrateFn func(dbUrl string) error
 
-func ApplyPendingMigrations(dsn string) error {
-	migrator, err := migrate.New(migrationSource, dsn)
+func ApplyPendingMigrations(dbUrl string) error {
+	migrator, err := migrate.New(migrationSource, dbUrl)
 	if err != nil {
 		return err
 	}
@@ -29,8 +28,8 @@ func ApplyPendingMigrations(dsn string) error {
 	return nil
 }
 
-func RollbackLastMigration(dsn string) error {
-	migrator, err := migrate.New(migrationSource, dsn)
+func RollbackLastMigration(dbUrl string) error {
+	migrator, err := migrate.New(migrationSource, dbUrl)
 	if err != nil {
 		return err
 	}

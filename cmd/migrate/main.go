@@ -20,12 +20,12 @@ func main() {
 		panic(fmt.Sprintf("unknown subcommand %q", subCmd))
 	}
 
-	db, err := dbPkg.NewClient("")
+	dbUrl, err := dbPkg.GetURL("")
 	if err != nil {
 		panic(err)
 	}
 
-	err = fn(db)
+	err = fn(dbUrl)
 	if err != nil {
 		panic(err)
 	}

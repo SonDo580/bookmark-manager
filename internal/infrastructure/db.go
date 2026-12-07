@@ -7,12 +7,12 @@ import (
 
 func CreateDBWithMigration() (*gorm.DB, error) {
 	envPrefix := ""
-	dsn, err := dbPkg.GetURL(envPrefix)
+	dbUrl, err := dbPkg.GetURL(envPrefix)
 	if err != nil {
 		return nil, err
 	}
 
-	err = dbPkg.ApplyPendingMigrations(dsn)
+	err = dbPkg.ApplyPendingMigrations(dbUrl)
 	if err != nil {
 		return nil, err
 	}
