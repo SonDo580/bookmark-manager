@@ -48,7 +48,7 @@ func (s *bookmarkServiceWithCache) GetBookmarks(
 			return result.Bookmarks, result.Total, nil
 		}
 
-		log.Warn().Err(err).Msgf(
+		log.Warn().Err(unmarshalErr).Msgf(
 			"Error unmarshaling cache data for user %s (group=%s, key=%s)",
 			userID, cacheGroup, cacheKey)
 
@@ -67,7 +67,7 @@ func (s *bookmarkServiceWithCache) GetBookmarks(
 		result := getBookmarksResult{Bookmarks: bookmarks, Total: total}
 		resultBytes, marshalErr := json.Marshal(result)
 		if marshalErr != nil {
-			log.Warn().Err(err).Msgf(
+			log.Warn().Err(marshalErr).Msgf(
 				"Error marshaling cache data for user %s (group=%s, key=%s)",
 				userID, cacheGroup, cacheKey)
 		}
