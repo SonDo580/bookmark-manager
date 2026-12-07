@@ -89,10 +89,21 @@ func (e *engine) initHandlers() *handlers {
 	}
 }
 
+type middlewares struct {
+	jwtAuth gin.HandlerFunc
+}
+
+func (e *engine) initMiddlewares() *middlewares {
+	jwtMiddleware := middleware.NewJWTMiddleware(e.jwtValidator)
+
+	return &middlewares{
+		jwtAuth: jwtMiddleware.Auth(),
+	}
+}
+
 func (e *engine) initRoutes() {
 	allHandlers := e.initHandlers()
-
-	jwtMiddleware := middleware.NewJWTMiddleware(e.jwtValidator)
+	allMiddlewares := e.initMiddlewares()
 
 	docs.SwaggerInfo.BasePath = e.cfg.BasePath
 	e.app.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -114,7 +125,7 @@ func (e *engine) initRoutes() {
 		}
 	}
 
-	privateV1Routes := e.app.Group("/v1", jwtMiddleware.Auth())
+	privateV1Routes := e.app.Group("/v1", allMiddlewares.jwtAuth)
 	{
 		selfInfoRoutes := privateV1Routes.Group("/self/info")
 		{
