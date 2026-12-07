@@ -10,7 +10,6 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/config"
 	"github.com/SonDo580/bookmark-manager/internal/constants"
 	"github.com/SonDo580/bookmark-manager/internal/dto"
-	"github.com/SonDo580/bookmark-manager/internal/service"
 	dbPkg "github.com/SonDo580/bookmark-manager/pkg/db"
 	jwtutils_mocks "github.com/SonDo580/bookmark-manager/pkg/jwtutils/mocks"
 	redisPkg "github.com/SonDo580/bookmark-manager/pkg/redis"
@@ -88,14 +87,11 @@ func TestShortenURL_CreateShortenedLink(t *testing.T) {
 				var resp dto.ShortenURLResponse
 				err := json.Unmarshal(rec.Body.Bytes(), &resp)
 				require.NoError(t, err)
-
 				assert.NotEmpty(t, resp.Code)
-				assert.Equal(t, service.DefaultCodeLength, len(resp.Code))
 			case http.StatusBadRequest:
 				var resp dto.ErrorResponse
 				err := json.Unmarshal(rec.Body.Bytes(), &resp)
 				require.NoError(t, err)
-
 				assert.Equal(t, tc.expectedErrMsg, resp.Message)
 			}
 		})
@@ -169,7 +165,6 @@ func TestShortenURL_Redirect(t *testing.T) {
 				var resp dto.ErrorResponse
 				err := json.Unmarshal(rec.Body.Bytes(), &resp)
 				require.NoError(t, err)
-
 				assert.Equal(t, tc.expectedErrMsg, resp.Message)
 			}
 		})

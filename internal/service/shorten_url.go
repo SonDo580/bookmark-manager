@@ -7,6 +7,7 @@ import (
 
 	"github.com/SonDo580/bookmark-manager/internal/constants"
 	"github.com/SonDo580/bookmark-manager/internal/repository"
+	"github.com/SonDo580/bookmark-manager/pkg/utils"
 )
 
 //go:generate mockery --name=ShortenURL --filename shorten_url.go --outpkg service_mocks
@@ -16,26 +17,33 @@ type ShortenURL interface {
 }
 
 type shortenURL struct {
-	r       repository.URLStorage
-	genCode GenCode
+	tempLinkRepo repository.URLStorage
+	bookmarkRepo repository.BookmarkRepository
 }
 
-func NewShortenURL(r repository.URLStorage, genCode GenCode) ShortenURL {
-	return &shortenURL{r: r, genCode: genCode}
+func NewShortenURL(
+	tempLinkRepo repository.URLStorage,
+	bookmarkRepo repository.BookmarkRepository,
+) ShortenURL {
+	return &shortenURL{
+		tempLinkRepo: tempLinkRepo,
+		bookmarkRepo: bookmarkRepo,
+	}
 }
 
+const TempCodeLength = 7
 const MaxRetries = 5 // arbitrary
 
 var ErrMaxRetriesExceeded = errors.New("failed to generate code after all attempts")
 
 func (s *shortenURL) CreateShortenedLink(ctx context.Context, url string, exp time.Duration) (string, error) {
 	for range MaxRetries {
-		code, err := s.genCode.GenerateCode(DefaultCodeLength)
+		code, err := utils.GenerateRandomCode(TempCodeLength)
 		if err != nil {
 			return "", err
 		}
 
-		success, err := s.r.StoreURL(ctx, code, url, exp)
+		success, err := s.tempLinkRepo.StoreURL(ctx, code, url, exp)
 		if err != nil {
 			return "", err
 		}
@@ -51,13 +59,28 @@ func (s *shortenURL) CreateShortenedLink(ctx context.Context, url string, exp ti
 var ErrURLNotFound = errors.New(constants.MsgURLNotFound)
 
 func (s *shortenURL) GetURLFromCode(ctx context.Context, code string) (string, error) {
-	url, err := s.r.GetURL(ctx, code)
-	if err != nil {
-		if errors.Is(err, repository.ErrURLNotFound) {
-			return "", ErrURLNotFound
+	switch utils.ClassifyCode(code) {
+	case utils.CodeSourceTemp:
+		url, err := s.tempLinkRepo.GetURL(ctx, code)
+		if err != nil {
+			if errors.Is(err, repository.ErrURLNotFound) {
+				return "", ErrURLNotFound
+			}
+			return "", err
 		}
-		return "", err
-	}
+		return url, nil
 
-	return url, nil
+	case utils.CodeSourcePermanent:
+		bookmark, err := s.bookmarkRepo.GetBookmarkByCode(ctx, code)
+		if err != nil {
+			if errors.Is(err, repository.ErrBookmarkNotFound) {
+				return "", ErrURLNotFound
+			}
+			return "", err
+		}
+		return bookmark.URL, nil
+
+	default:
+		return "", ErrURLNotFound
+	}
 }

@@ -2,6 +2,7 @@ package db
 
 import (
 	"fmt"
+	"net/url"
 
 	"github.com/kelseyhightower/envconfig"
 )
@@ -35,4 +36,28 @@ func (cfg *config) GetDSN() string {
 		cfg.SSLMode,
 		cfg.TimeZone,
 	)
+}
+
+func (cfg *config) GetURL() string {
+	u := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(cfg.User, cfg.Password),
+		Host:   fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
+		Path:   cfg.DBName,
+	}
+
+	q := url.Values{}
+	q.Set("sslmode", cfg.SSLMode)
+	q.Set("TimeZone", cfg.TimeZone)
+	u.RawQuery = q.Encode()
+
+	return u.String()
+}
+
+func GetURL(envPrefix string) (string, error) {
+	cfg, err := newConfig(envPrefix)
+	if err != nil {
+		return "", err
+	}
+	return cfg.GetURL(), nil
 }
