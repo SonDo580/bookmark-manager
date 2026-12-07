@@ -6,15 +6,16 @@ import (
 )
 
 func CreateDBWithMigration() (*gorm.DB, error) {
-	db, err := dbPkg.NewClient("")
+	envPrefix := ""
+	dsn, err := dbPkg.GetURL(envPrefix)
 	if err != nil {
 		return nil, err
 	}
 
-	err = dbPkg.ApplyPendingMigrations(db)
+	err = dbPkg.ApplyPendingMigrations(dsn)
 	if err != nil {
 		return nil, err
 	}
 
-	return db, nil
+	return dbPkg.NewClient(envPrefix)
 }

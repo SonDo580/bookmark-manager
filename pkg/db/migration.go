@@ -4,35 +4,22 @@ import (
 	"errors"
 
 	"github.com/golang-migrate/migrate/v4"
-	"github.com/golang-migrate/migrate/v4/database/postgres"
 	"gorm.io/gorm"
 
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 )
 
 const migrationSource = "file://./migrations"
 
-func createMigrator(db *gorm.DB) (*migrate.Migrate, error) {
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, err
-	}
-
-	driver, err := postgres.WithInstance(sqlDB, &postgres.Config{})
-	if err != nil {
-		return nil, err
-	}
-
-	return migrate.NewWithDatabaseInstance(migrationSource, db.Name(), driver)
-}
-
 type MigrateFn func(*gorm.DB) error
 
-func ApplyPendingMigrations(db *gorm.DB) error {
-	migrator, err := createMigrator(db)
+func ApplyPendingMigrations(dsn string) error {
+	migrator, err := migrate.New(migrationSource, dsn)
 	if err != nil {
 		return err
 	}
+	defer migrator.Close()
 
 	err = migrator.Up()
 	if err != nil && !errors.Is(err, migrate.ErrNoChange) {
@@ -42,11 +29,12 @@ func ApplyPendingMigrations(db *gorm.DB) error {
 	return nil
 }
 
-func RollbackLastMigration(db *gorm.DB) error {
-	migrator, err := createMigrator(db)
+func RollbackLastMigration(dsn string) error {
+	migrator, err := migrate.New(migrationSource, dsn)
 	if err != nil {
 		return err
 	}
+	defer migrator.Close()
 
 	return migrator.Steps(-1)
 }
