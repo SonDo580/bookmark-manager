@@ -77,3 +77,7 @@ docker exec -it bookmark-service-redis redis-cli
 ```
 
 - Interact with DB: use DBeaver (or other tools).
+
+## Deployment
+
+- See: https://github.com/SonDo580/bookmark-manager-deployment
