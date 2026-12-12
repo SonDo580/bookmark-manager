@@ -4,6 +4,7 @@ const (
 	MsgOK = "OK"
 
 	MsgInvalidInput        = "Invalid Input"
+	MsgTooManyRequests     = "Too Many Requests"
 	MsgInternalServerError = "Internal Server Error"
 
 	MsgURLNotFound                = "URL not found"

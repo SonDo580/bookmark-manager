@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/SonDo580/bookmark-manager/docs"
 	"github.com/SonDo580/bookmark-manager/internal/api/middleware"
@@ -10,6 +11,7 @@ import (
 	"github.com/SonDo580/bookmark-manager/internal/handler"
 	"github.com/SonDo580/bookmark-manager/internal/repository"
 	"github.com/SonDo580/bookmark-manager/internal/repository/cache"
+	"github.com/SonDo580/bookmark-manager/internal/repository/ratelimit"
 	"github.com/SonDo580/bookmark-manager/internal/service"
 	"github.com/SonDo580/bookmark-manager/pkg/jwtutils"
 	"github.com/gin-gonic/gin"
@@ -90,14 +92,19 @@ func (e *engine) initHandlers() *handlers {
 }
 
 type middlewares struct {
-	jwtAuth gin.HandlerFunc
+	jwtAuth   gin.HandlerFunc
+	rateLimit gin.HandlerFunc
 }
 
 func (e *engine) initMiddlewares() *middlewares {
 	jwtMiddleware := middleware.NewJWTMiddleware(e.jwtValidator)
 
+	limiter := ratelimit.NewFixedWindowLimiter(e.redisClient)
+	rateLimitMiddleware := middleware.NewRateLimitMiddleware(limiter)
+
 	return &middlewares{
-		jwtAuth: jwtMiddleware.Auth(),
+		jwtAuth:   jwtMiddleware.Auth(),
+		rateLimit: rateLimitMiddleware.Limit(20, 10*time.Second),
 	}
 }
 
@@ -125,7 +132,10 @@ func (e *engine) initRoutes() {
 		}
 	}
 
-	privateV1Routes := e.app.Group("/v1", allMiddlewares.jwtAuth)
+	privateV1Routes := e.app.Group("/v1",
+		allMiddlewares.jwtAuth,
+		allMiddlewares.rateLimit,
+	)
 	{
 		selfInfoRoutes := privateV1Routes.Group("/self/info")
 		{
